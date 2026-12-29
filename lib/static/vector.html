@@ -270,7 +270,7 @@
 <div id="timeline" hidden>
   <button id="tl-play" title="播放 / 暂停">▶</button>
   <input id="tl-range" type="range" min="0" max="1000" step="1" value="1000">
-  <div id="tl-info"><span id="tl-date">—</span><span id="tl-count">—</span><span id="tl-note">45 天 · 图中采样</span></div>
+  <div id="tl-info"><span id="tl-date">—</span><span id="tl-count">—</span><span id="tl-note">图中采样</span></div>
 </div>
 <div id="neurohint"></div>
 <div id="holebar" hidden>
@@ -2453,9 +2453,23 @@ let scanDir = 1;
 let scanVel = 0.30;    // 扫描速度本身也做阻尼，换向不是瞬间反转
 let scanNextFlip = 0;
 const holoEls = { box: document.getElementById('holostats'), total: document.getElementById('hs-total'), sampled: document.getElementById('hs-sampled'), span: document.getElementById('hs-span'), };
+function formatHoloSpan() {
+  const sp = (DATA && DATA.stats && DATA.stats.span) || null;
+  const fromRaw = (sp && (sp.from || sp.oldest)) || (TIME_MIN > 0 ? new Date(TIME_MIN).toISOString() : '');
+  const toRaw = (sp && (sp.to || sp.newest)) || (TIME_MAX > 1 ? new Date(TIME_MAX).toISOString() : '');
+  if (!fromRaw || !toRaw) return '—';
+  const fMs = Date.parse(fromRaw), tMs = Date.parse(toRaw);
+  if (!Number.isFinite(fMs) || !Number.isFinite(tMs)) return '—';
+  const fd = new Date(fMs), td = new Date(tMs);
+  const p2 = (n) => (n < 10 ? '0' : '') + n;
+  const sameYear = fd.getFullYear() === td.getFullYear();
+  const fmt = (d) => (sameYear ? '' : (d.getFullYear() + '-')) + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  return fmt(fd) + ' → ' + fmt(td);
+}
 function setHolo(on) {
   FX.holo = !!on;
   if (holoEls.box) holoEls.box.hidden = !FX.holo;
+  if (FX.holo) { holoNext = 0; updateHoloStats(performance.now()); }
   refreshFxBtns();
 }
 function updateHoloStats(now) {
@@ -2464,7 +2478,7 @@ function updateHoloStats(now) {
   if (now <= holoNext) return;
   if (holoEls.total) holoEls.total.textContent = Number(window.__stats?.sourceTotal || 0).toLocaleString();
   if (holoEls.sampled) holoEls.sampled.textContent = Number(window.__stats?.sampled || 0).toLocaleString();
-  if (holoEls.span && DATA && DATA.stats && DATA.stats.span) holoEls.span.textContent = String(DATA.stats.span.from || '').slice(5, 10) + ' → ' + String(DATA.stats.span.to || '').slice(5, 10);
+  if (holoEls.span) holoEls.span.textContent = formatHoloSpan();
   holoFpsT = now; holoFpsN = 0; holoNext = now + 1000;
 }
 
@@ -2485,7 +2499,22 @@ function syncEdges() {
    18.8k 条边 / 37.6k 顶点；开关默认关，打开后每帧按节点当前坐标重写顶点（约 0.6–1.2ms）。
    host 还是旧接口（没有 links）时不失效：WEB_N=0，按钮禁用并提示重载。
    边的颜色按 s 映射：弱边青蓝、强边紫白，一眼能看出哪几条是真语义近。 */
-const WEB_LINKS = (DATA && DATA.links) || [];
+const WEB_LINKS = (() => {
+  const raw = (DATA && Array.isArray(DATA.links)) ? DATA.links : [];
+  if (!raw.length) return [];
+  if (typeof raw[0] === 'number') return raw;
+  const idToIdx = new Map();
+  ROWS.forEach((r, i) => { if (r && r.id != null) idToIdx.set(String(r.id), i); });
+  const flat = [];
+  for (const l of raw) {
+    if (!l || typeof l !== 'object') continue;
+    const a = typeof l.source === 'number' ? l.source : idToIdx.get(String(l.source ?? l.from ?? l.from_id ?? ''));
+    const b = typeof l.target === 'number' ? l.target : idToIdx.get(String(l.target ?? l.to ?? l.to_id ?? ''));
+    if (a === undefined || b === undefined || a === b) continue;
+    flat.push(a, b, Number(l.weight ?? l.s ?? l.score) || 0.78);
+  }
+  return flat;
+})();
 const WEB_N = (WEB_LINKS.length / 3) | 0;
 const ROW_SLOT = new Map();
 ROWS.forEach((r, i) => ROW_SLOT.set(r, i));
@@ -5885,8 +5914,13 @@ const tlBox = document.getElementById('timeline');
 const tlRangeEl = document.getElementById('tl-range');
 const tlDateEl = document.getElementById('tl-date');
 const tlCountEl = document.getElementById('tl-count');
+const tlNoteEl = document.getElementById('tl-note');
 const tlPlayEl = document.getElementById('tl-play');
 const tlBtnEl = document.getElementById('tl-toggle');
+if (tlNoteEl) {
+  const spanDays = (TIME_MAX > TIME_MIN && TIME_MIN > 0) ? Math.max(1, Math.round((TIME_MAX - TIME_MIN) / 86400000)) : 0;
+  tlNoteEl.textContent = spanDays > 0 ? (spanDays + ' 天 · 图中采样') : '图中采样';
+}
 function tlDateText(u) {
   const ms = TIME_MIN + (TIME_MAX - TIME_MIN) * Math.max(0, Math.min(1, u));
   const d = new Date(ms);
