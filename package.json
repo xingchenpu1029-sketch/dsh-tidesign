@@ -1,0 +1,56 @@
+{
+  "name": "dsh-tidesign",
+  "version": "0.9.1",
+  "description": "潮信 TideSign — 开源本地认知记忆与 3D 星图插件（DSH 插件 + 独立运行 + 标准 MCP 工具箱）：SQLite FTS5 + 常驻 Float32 向量矩阵 + 可选本地 CPU ONNX 精排 + 离线做梦整理。",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./mcp": "./mcp/tidesign-mcp.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "tidesign-standalone": "./scripts/standalone.mjs",
+    "tidesign-mcp": "./mcp/tidesign-mcp.mjs",
+    "tidesign-doctor": "./scripts/doctor.mjs"
+  },
+  "scripts": {
+    "start": "node scripts/standalone.mjs",
+    "mcp": "node mcp/tidesign-mcp.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "test": "node test/smoke.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "ai-memory",
+    "cognitive-memory",
+    "mcp",
+    "mcp-server",
+    "sqlite-fts5",
+    "vector-search",
+    "local-first",
+    "3d-knowledge-graph",
+    "tidesign"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xingchenpu1029-sketch/dsh-tidesign.git"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": [
+        "./cordis.patch.yml"
+      ]
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  }
+}

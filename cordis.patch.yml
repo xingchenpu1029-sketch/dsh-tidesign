@@ -1,0 +1,5 @@
+# dsh-tidesign: 潮信 0.9.1 认知记忆与 3D 星图插件
+- insert:
+    - id: dsh-tidesign
+      name: dsh-tidesign
+      config: {}

@@ -1,0 +1,32 @@
+# Runtime databases & logs
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+*.pid
+endpoint.json
+tidesign.config.json
+embedding-service.json
+reranker-service.json
+dream-log.jsonl
+
+# Dependencies & Python virtualenvs
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Local downloaded ML models (too large for git)
+*.onnx
+*.onnx_data
+*.bin
+*.safetensors
+optional/reranker/model*/
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+tmp/

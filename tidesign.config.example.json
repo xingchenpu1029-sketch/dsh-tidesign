@@ -1,0 +1,28 @@
+{
+  "_comment": "复制本文件到 ~/.dsh/memory-galaxy/tidesign.config.json（或通过环境变量 TIDESIGN_* 覆盖）。全部字段均可选，留空即用默认开箱配置。",
+  "defaultKey": "private:default",
+  "persona": {
+    "name": "助手",
+    "aliases": ["助手", "AI", "潮信"],
+    "heartTitle": "潮信 · 记忆内核"
+  },
+  "owner": {
+    "name": "用户",
+    "aliases": ["用户", "主人", "管理员"]
+  },
+  "extraEntities": [],
+  "embedding": {
+    "url": "",
+    "model": "bge-m3",
+    "token": ""
+  },
+  "reranker": {
+    "url": "",
+    "token": "",
+    "model": "mmarco-mMiniLMv2-L12-H384-qint8",
+    "runtimeDir": ""
+  },
+  "sync": {
+    "vectorJsonlPath": ""
+  }
+}

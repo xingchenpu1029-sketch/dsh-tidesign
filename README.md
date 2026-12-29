@@ -1,0 +1,220 @@
+# 潮信 TideSign (`dsh-tidesign`)
+
+> **本地优先的 AI 认知记忆引擎 + 3D 全息记忆星图 + 标准 MCP 工具箱**  
+> 既可以作为 **DeepSeek Harness (DSH)** 桌面插件安装，也可以 **独立运行** 或通过 **标准 MCP** 接入任意 AI 智能体（Claude Desktop / Cursor / Antigravity / DSH / 自建 Agent）。
+
+---
+
+## ✨ 5 秒看懂「潮信」能做什么
+
+- **🔒 100% 本地隐私优先**：所有记忆存在本机单一 SQLite 文件（`~/.dsh/memory-galaxy/tidesign-next.sqlite`），不上传云端；内置规则 + 向量双层敏感/隐私隔离防线；原文永久保留不物理删除。
+- **🚀 零外部依赖开箱即用**：只需 **Node.js ≥ 22.5**（使用内置 `node:sqlite`），不用装数据库、不用买 API Key，下载就能跑；需要更强语义理解时，可渐进式接入本地 Ollama 向量或 0 显存 CPU 精排。
+- **🌌 3D 记忆星图 + 五页工作台**：
+  - **星图**：3D 星系 / 星环 / 长河 / 云团 / 球壳五种形态、时间回溯、实时召回脉冲
+  - **检索**：混合检索、高亮命中、证据原文时间轴溯源、注入效果实时预览
+  - **注入历史**：按天回看每一轮实际给 AI 注入了哪些记忆、耗时与门控拦截状态
+  - **系统**：记忆库、实时同步、离线整理、向量与精排、常驻向量索引、脱敏诊断包
+  - **架构**：实时管线、模块结构树、更新记录（绿点标识当前版本）
+  - **主题工坊**：13 套内置质感主题（含浅色与昼夜模式）、实时调色滑杆、自定义插画/立绘与动态壁纸导入，全局 `Alt+K` 记忆指挥台
+- **🧠 五阶段离线「做梦整理」**：支持定时（Nightly）或关机错过后开机自动补跑（Catch-Up，≥20h），自动完成近重复无损融合、偏好变更检测、会话切分摘要与清晰度分层（ACT-R，原文永不删）。
+- **🔌 内置标准 MCP 记忆服务**：自带 5 个智能体记忆工具（回忆 / 情景回放 / 写入原文 / 沉淀小记待办 / 结案待办），支持直连本地 SQLite，**甚至不需要常驻后台进程**即可让任意 MCP 智能体拥有长期记忆。
+
+---
+
+## 🤖 最省心的装法：直接把本仓库甩给你的 AI！
+
+如果你不想自己敲命令，直接复制下面这段话发给你的 AI 助手（DSH / Claude / Cursor / Antigravity 等）：
+
+> 请阅读这个仓库的 `INSTALL-FOR-AI.md`（https://github.com/xingchenpu1029-sketch/dsh-tidesign ），帮我在本机安装并配置好「潮信（dsh-tidesign）」。
+> - 如果我装了 DeepSeek Harness (DSH)，帮我装成 DSH 插件；
+> - 顺便帮我把它的 MCP 记忆工具接上，我的智能体叫「【填你的 AI 名字】」，称呼我为「【填你的称呼】」；
+> - 装完帮我跑一遍 `doctor.mjs` 和冒烟测试确认没问题。
+
+仓库里专门准备了给 AI 看的机读安装手册 [**INSTALL-FOR-AI.md**](./INSTALL-FOR-AI.md)，它会自动检测你的系统与路径、提前备份原配置、安全挂载且绝不破坏你原有的其他插件。
+
+---
+
+## 🛠️ 自己动手：三种使用方式（任选其一或全开）
+
+> **前置要求**：已安装 **Node.js ≥ 22.5.0**（推荐 Node 22 LTS 或 Node 24，终端执行 `node -v` 查看）。
+
+先获取代码：
+
+```bash
+git clone https://github.com/xingchenpu1029-sketch/dsh-tidesign.git
+cd dsh-tidesign
+```
+
+### 方式一：安装为 DeepSeek Harness (DSH) 插件（推荐 DSH 用户）
+
+**Windows（PowerShell）**：
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+**macOS / Linux**：
+```bash
+chmod +x ./install.sh && ./install.sh
+```
+
+安装脚本会自动：
+1. 自动备份你原有的 `~/.dsh/profiles/desktop/package.json`；
+2. 把插件干净地安装并登记到 DSH（**绝不改动你原有的任何其他插件**）；
+3. 自动运行环境自检。
+
+重启 DeepSeek Harness 后，在左侧栏点 **「潮信」** 即可打开！
+
+### 方式二：给任意支持 MCP 的智能体接上长期记忆
+
+无论你用 **DSH、Claude Desktop、Cursor、Antigravity 还是自建 Agent**，把下面这段配置加进你的 MCP 配置文件即可（把路径换成你本机 `dsh-tidesign` 的绝对路径）：
+
+```json
+{
+  "mcpServers": {
+    "tidesign": {
+      "command": "node",
+      "args": ["/绝对路径/到/dsh-tidesign/mcp/tidesign-mcp.mjs"],
+      "env": {
+        "TIDESIGN_PERSONA_NAME": "助手",
+        "TIDESIGN_OWNER_NAME": "用户"
+      }
+    }
+  }
+}
+```
+
+你的智能体会立刻获得 5 个记忆工具：
+
+| 工具名 | 作用 |
+| :--- | :--- |
+| `tidesign_memory_recall` | 按当前对话检索相关长期记忆（自动带拒答门控，不瞎凑数） |
+| `tidesign_memory_context` | 按某条记忆 ID 回放前后若干轮完整对话情景 |
+| `tidesign_memory_ingest` | 将重要对话原文实时写入记忆库（幂等去重 + 自动隐私隔离） |
+| `tidesign_memory_write` | 由智能体主动沉淀结构化长期小记（`note`）或约定待办（`thread`） |
+| `tidesign_memory_resolve` | 约定完成后关闭或改期待办（`done` / `cancelled` / `rescheduled`） |
+
+> 💡 **双模式自动切换**：如果 DSH 或独立版正在运行，MCP 会自动协同；**即使没开后台服务，MCP 也会自动直连本地 SQLite WAL**，完全不影响读写，且与 DSH 3D 星图共享同一份记忆库！
+
+### 方式三：5 秒零门槛独立体验（不装 DSH 也能玩！）
+
+```bash
+npm start
+# 等价于：node scripts/standalone.mjs
+```
+
+打开浏览器访问 **`http://127.0.0.1:18790/`**（纯离线可直接打开 `http://127.0.0.1:18790/tidesign/static/vector.html`）：
+1. 首次空库会自动弹出引导卡，点击 **「一键写入 5 条示例记忆」**（纯虚构的「阳台薄荷换盆」测试数据）；
+2. 去 **「检索」** 页搜 `薄荷要换盆吗`，再点 **「预览注入」**，就能看到每轮会给 AI 拼装出什么记忆块；
+3. 切回 **「星图」** 拖动体验 3D 记忆星系，或按 `Alt+K` 呼出记忆指挥台，点右上角 `✦` 逛逛 13 套主题与调色工坊！
+
+---
+
+## 📈 三档渐进式增强（全可选，按需升级）
+
+| 档位 | 需要额外装什么 | 获得的能力 |
+| :--- | :--- | :--- |
+| **Tier 1 · 开箱即用（默认）** | **无（0 依赖）** | SQLite FTS5 中文分词 BM25 + 实体别名图谱 + ACT-R 清晰度 + 3D 星图 + 五页 UI + 5 个 MCP 工具 |
+| **Tier 2 · 语义理解（推荐）** | 本地 [Ollama](https://ollama.com/) 执行 `ollama pull bge-m3`（或配置任意 OpenAI 兼容 `/v1/embeddings` API） | 解锁 1024 维常驻 Float32 向量矩阵（WASM SIMD 毫秒全库扫描）、语义跨词召回、近重复自动融合与 L4 向量防线 |
+| **Tier 3 · 0 显存交叉精排（进阶）** | 见 [`optional/reranker/README.md`](./optional/reranker/README.md) | 本地 CPU ONNX INT8 Cross-Encoder 精排，大幅提升大记忆库精准度与无关提问拒答率，且 **0 显存占用** |
+
+> 只要你本机运行着 Ollama（默认 `http://127.0.0.1:11434`）并拉取了 `bge-m3`，潮信会**自动发现并启用语义向量**，无需额外改代码！
+
+---
+
+## ⚙️ 个性化配置（给你的智能体起名字 / 指定路径）
+
+复制模板到你的数据目录（默认 `~/.dsh/memory-galaxy/tidesign.config.json`）：
+
+```bash
+# Windows PowerShell
+Copy-Item .\tidesign.config.example.json "$env:USERPROFILE\.dsh\memory-galaxy\tidesign.config.json"
+
+# macOS / Linux
+mkdir -p ~/.dsh/memory-galaxy && cp ./tidesign.config.example.json ~/.dsh/memory-galaxy/tidesign.config.json
+```
+
+常用配置项（也全部支持 `TIDESIGN_*` 环境变量覆盖）：
+
+```json
+{
+  "defaultKey": "private:default",
+  "persona": {
+    "name": "你的AI名字",
+    "aliases": ["你的AI名字", "小名", "助手"],
+    "heartTitle": "你的AI名字 · 记忆内核"
+  },
+  "owner": {
+    "name": "你的称呼",
+    "aliases": ["你的称呼", "用户"]
+  },
+  "extraEntities": [
+    { "canonical": "某位朋友", "kind": "person", "aliases": ["昵称A", "昵称B"] }
+  ],
+  "embedding": {
+    "url": "http://127.0.0.1:11434",
+    "model": "bge-m3",
+    "token": ""
+  }
+}
+```
+
+常用环境变量一览：
+- `TIDESIGN_HOME`：自定义数据与配置根目录（默认 `~/.dsh/memory-galaxy`）
+- `TIDESIGN_DB`：自定义 SQLite 数据库绝对路径
+- `TIDESIGN_EMBED_URL` / `TIDESIGN_EMBED_MODEL` / `TIDESIGN_EMBED_TOKEN`：自定义向量服务（兼容 Ollama / OpenAI / 硅基流动 / vLLM / LM Studio）
+- `TIDESIGN_RERANK_URL` / `TIDESIGN_RERANK_DIR`：自定义可选 CPU 精排服务
+- `TIDESIGN_VECTOR_JSONL`：可选，若你已有外部 JSONL 聊天流水，可指向它实现 30 秒增量对账
+
+---
+
+## 🏗️ 架构一览
+
+```mermaid
+flowchart LR
+  Agent["DSH / MCP 智能体 / 外部脚本"] -->|"直推 /api/next/ingest 或 MCP"| Ingest["原文入库 & 双层 L4 隐私防护"]
+  Ingest --> DB[("tidesign-next.sqlite<br/>原文永不删 + FTS5 + Float32向量矩阵 + 实体图")]
+  DB --> Search["四路 RRF 融合检索<br/>FTS5 · 向量 · 图谱1-hop · 时序"]
+  Search --> Rerank["可选 0-VRAM CPU 精排 + 贝叶斯拒答门控"]
+  Rerank --> Recall["MMR 去重 + 微对话情景展开 → 注入块"]
+  DB --> Dream["离线做梦整理 (Nightly / 开机补跑≥20h)<br/>融合 · 冲突检测 · 会话摘要 · ACT-R"]
+  DB --> UI["五页前端 + 3D 全息记忆星图"]
+```
+
+---
+
+## 🧪 自检与测试
+
+```bash
+# 一键环境体检（也可加 --json 供脚本/AI 读取）
+npm run doctor
+
+# 运行全套隔离冒烟测试（使用系统临时目录，绝不触碰真实记忆库）
+npm test
+```
+
+---
+
+## 📌 已知特性与后续优化计划
+
+- **本地 Ollama 闲置冷启动延迟说明**：当启用本机 Ollama `bge-m3` 语义向量时，Ollama 默认在空闲约 **5 分钟** 后会自动卸载模型以释放内存。因此长时间未对话后的**第一条检索/注入**可能会等待模型重新加载，出现 **1.5～3 秒的偶发耗时**（注入历史页会标黄提示）；紧接着的连续对话会自动恢复至 `~350–650ms` 正常绿标区间。这属于正常的模型冷加载现象，不影响记忆数据完整性；**后续版本计划加入常驻保活优化**（你也可以在系统环境变量中设置 `OLLAMA_KEEP_ALIVE=-1` 提前缓解）。
+
+---
+
+## 🧹 安全卸载
+
+运行卸载命令只会移除 DSH 插件登记，**绝不会删除你的本地记忆数据库（`~/.dsh/memory-galaxy`）**：
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
+```
+```bash
+# macOS / Linux
+./install.sh --uninstall
+```
+
+---
+
+## 📄 开源协议
+
+[MIT License](./LICENSE)
