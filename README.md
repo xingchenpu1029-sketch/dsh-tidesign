@@ -1,6 +1,14 @@
 # 潮信 TideSign (`dsh-tidesign`)
 
+![Version](https://img.shields.io/badge/version-v0.9.1-6366f1?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)
+![Node](https://img.shields.io/badge/Node.js-%E2%89%A522.5.0-339933?style=flat-square)
+![Dependencies](https://img.shields.io/badge/runtime%20deps-0%20external-06b6d4?style=flat-square)
+![VRAM](https://img.shields.io/badge/VRAM-0%20VRAM%20CPU%20Rerank-f59e0b?style=flat-square)
+![MCP](https://img.shields.io/badge/MCP-5%20Stdio%20Tools-8b5cf6?style=flat-square)
+
 > **本地优先的 AI 认知记忆引擎 + 3D 全息记忆星图 + 标准 MCP 工具箱**  
+> **0 显存占用 · ¥0 外部 LLM API 花销 · 0 外部依赖开箱即用**  
 > 既可以作为 **DeepSeek Harness (DSH)** 桌面插件安装，也可以 **独立运行** 或通过 **标准 MCP** 接入任意 AI 智能体（Claude Desktop / Cursor / Antigravity / DSH / 自建 Agent）。
 
 ---
@@ -167,27 +175,38 @@ mkdir -p ~/.dsh/memory-galaxy && cp ./tidesign.config.example.json ~/.dsh/memory
 
 ---
 
-## 📊 实测表现 & 为什么能做到「0 显存、¥0 费用、又快又准」？
+## 📊 实测性能 & 五大硬核黑科技
 
-在 **20,000+ 条真实私聊 / 群聊混合记忆库** 上的实测对比：
+在 **20,000+ 条真实私聊 / 群聊混合对话记忆库** 上与传统检索架构实测对比：
 
-| 评测维度 | 传统检索基线 | 潮信 TideSign（完整形态） |
+| 评测维度 | 传统检索基线 | 潮信 TideSign（四路融合 + 0-VRAM 精排） |
 | :--- | :---: | :---: |
 | **私聊黄金题 Recall@10**（找得全） | 45.8% | **100.0%** |
 | **私聊黄金题 Top-1 命中率**（排得准） | 27.1% | **95.8%** |
 | **私聊综合排序分 MRR** | 0.318 | **0.979** |
 | **群聊留出题 Recall@10 / Top-1** | — | **100% / 100%** |
 | **对抗无关提问误放率**（抗幻觉拒答） | — | **0 / 20（零误插话）** |
-| **热态检索耗时 / 显存占用 / API 费用** | — | **毫秒级 · 0 显存 · ¥0** |
+| **热态检索耗时 / 显存占用 / API 费用** | — | **~150–450 ms · 0 显存 · ¥0** |
 
-> *设计理念：潮信默认坚持「宁缺毋滥」——遇到缺乏足够依据的模糊提问宁可保守留空，也不把无关记忆强行塞进上下文误导 AI。*
+> *设计哲学：潮信默认坚持「宁缺毋滥」——面对缺乏明确线索的模糊提问宁可保守留空，也不把无关旧账强行塞进上下文误导 AI。*
 
-### ⚡ 核心优势一览
+### ⚡ 为什么能做到「0 显存、¥0 费用、还又快又准」？
 
-- **极轻量本地模型，不抢显卡显存**：采用轻量级编码与精排协同架构，精排全程运行在本地 CPU（**0 显存占用**），开 ComfyUI、打游戏或跑本地大模型时完全无感、互不干扰。
-- **先粗选、再精审的分层检索引擎**：通过多路混合初筛快速锁定极少数高相关候选，再交由轻量本地精排精准排序，在数万条记忆规模下依然保持毫秒级响应。
-- **抗幻觉拒答与对话语境适配**：针对日常私聊与多人大群做了专门的语境与拒答把关，既能听懂日常指代，又能有效拦住无关闲聊，避免“乱翻旧账”。
-- **离线免费 & 云端可选**：默认 100% 本地运行保护隐私、零 API 成本；配置较低的轻薄本也可按需填 Key 接入硅基流动等 OpenAI 兼容向量服务。
+1. **四路无硬编码融合海选 + WASM SIMD 内存向量矩阵**
+   - 融合 **SQLite FTS5 + `Intl.Segmenter` 中文分词 BM25**、**常驻连续 `Float32Array` 内存向量矩阵（WASM SIMD 点积）**、**数据驱动实体别名 1-hop 联想扩散** 与 **显式/相对时间槽位**；
+   - 全库 **20,000+ 条向量在 5–10 ms 内即可完成全量扫描**，直接海选出前 **18 条决赛候选**，告别传统插件全表慢扫与硬编码词表。
+2. **硬锁 0 显存的 CPU 交叉精排小钢炮（~90 ms / ~70 MB 内存）**
+   - 可选精排服务（`optional/reranker/server.py`）采用多语言轻量 Cross-Encoder（`mmarco-mMiniLMv2-L12-H384-v1`，0.118B）并**硬锁 `CPUExecutionProvider`**，把独显显存 100% 留给 ComfyUI、游戏或本地大模型；
+   - 通过 **ONNX Runtime 全图算子融合（`ORT_ENABLE_ALL`）+ Windows 性能大核解绑（EcoQoS-off）+ 关闭线程空转（`allow_spinning=0`，算完秒睡不拖卡）+ 长度分桶动态 Padding（截断核心 128 token）+ 512 条 LRU 内存缓存**，纯 CPU 批改 18 条决赛候选仅需 **~90 ms**。
+3. **双视角人称反幻觉门控（Deictic Resolution + Dual-Perspective Gate）**
+   - 专治对话记忆最大痛点——「用户用第一/二人称提问（你/我），而长期小记以第三人称主体记载」的视角错位；
+   - 对 Top-3 候选同时用原句做双视角交叉复核，并结合群聊/私聊语境先验做贝叶斯校准拒答，既解决代词漏检又彻底堵住无关闲聊偷渡。
+4. **五阶段无损「离线做梦整理」+ ACT-R 认知遗忘曲线（¥0 LLM 花销）**
+   - 支持夜间定时（Nightly）与关机/断电错过后开机自动补跑（Catch-Up ≥ 20h），活跃对话自动避让；
+   - 纯本地完成近重复无损融合、偏好改口检测、静默会话切分摘要、L4 隐私审计与 ACT-R 清晰度分层——**原文永久保留（`purged = 0`）**，不依赖外部 LLM API。
+5. **双层 L4 隐私防护 + 100% 原文证据链 + 零依赖渐进架构**
+   - 规则匹配 + 语义质心向量双层拦截敏感/私密对话，绝不进入派生记忆、检索注入与 3D 星图；每条 AI 主动沉淀的小记与待办均强制绑定原文证据 ID，杜绝编造假记忆；
+   - 零外部依赖起步（Node.js ≥ 22.5 内置 `node:sqlite` + 5 工具 Stdio MCP），按需升级本地 Ollama `bge-m3` 或硅基流动等 OpenAI 兼容 API，低配轻薄本与高性能台式机通吃。
 
 ---
 
