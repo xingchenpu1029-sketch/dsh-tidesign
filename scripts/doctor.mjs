@@ -79,7 +79,7 @@ async function checkReranker() {
   return {
     up: Boolean(r?.up),
     optional: true,
-    model: r?.model || 'mmarco-mMiniLMv2-L12-H384-qint8',
+    model: r?.model || 'mmarco-mMiniLMv2-L12-H384-v1',
     ms: r?.lastMs ?? null,
     hint: r?.up ? '0 显存 CPU 交叉精排已在线' : '未启用可选 CPU 精排（不影响正常使用；如需进阶精排见 optional/reranker/README.md）',
   };

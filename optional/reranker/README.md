@@ -16,9 +16,9 @@ python -m venv venv
 ./venv/bin/pip install -r requirements.txt
 ```
 
-## 2. 下载量化 ONNX 模型
+## 2. 下载 ONNX 模型
 
-将多语言轻量精排模型 **`mmarco-mMiniLMv2-L12-H384-v1`**（ONNX INT8）放到 `optional/reranker/model-minilm/` 目录下，目录包含：
+将多语言轻量精排模型 **`mmarco-mMiniLMv2-L12-H384-v1`**（ONNX，支持 FP32 `model.onnx` 或 INT8 `model_int8.onnx`，上游协议 Apache-2.0）放到 `optional/reranker/model-minilm/` 目录下，目录包含：
 
 - `model.onnx`（或 `model_int8.onnx`）
 - `tokenizer.json`

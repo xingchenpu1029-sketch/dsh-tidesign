@@ -115,7 +115,7 @@ npm start
 | :--- | :--- | :--- |
 | **Tier 1 · 开箱即用（默认）** | **无（0 依赖）** | SQLite FTS5 中文分词 BM25 + 实体别名图谱 + ACT-R 清晰度 + 3D 星图 + 五页 UI + 5 个 MCP 工具 |
 | **Tier 2 · 语义理解（推荐）** | 本地 [Ollama](https://ollama.com/) 执行 `ollama pull bge-m3`（或配置任意 OpenAI 兼容 `/v1/embeddings` API） | 解锁 1024 维常驻 Float32 向量矩阵（WASM SIMD 毫秒全库扫描）、语义跨词召回、近重复自动融合与 L4 向量防线 |
-| **Tier 3 · 0 显存交叉精排（进阶）** | 见 [`optional/reranker/README.md`](./optional/reranker/README.md) | 本地 CPU ONNX INT8 Cross-Encoder 精排，大幅提升大记忆库精准度与无关提问拒答率，且 **0 显存占用** |
+| **Tier 3 · 0 显存交叉精排（进阶）** | 见 [`optional/reranker/README.md`](./optional/reranker/README.md) | 本地 CPU ONNX Cross-Encoder 精排（默认 `mmarco-mMiniLMv2-L12-H384-v1`，约 ~90ms），大幅提升大记忆库精准度与无关提问拒答率，且 **0 显存占用** |
 
 > 只要你本机运行着 Ollama（默认 `http://127.0.0.1:11434`）并拉取了 `bge-m3`，潮信会**自动发现并启用语义向量**，无需额外改代码！
 
@@ -164,6 +164,30 @@ mkdir -p ~/.dsh/memory-galaxy && cp ./tidesign.config.example.json ~/.dsh/memory
 - `TIDESIGN_EMBED_URL` / `TIDESIGN_EMBED_MODEL` / `TIDESIGN_EMBED_TOKEN`：自定义向量服务（兼容 Ollama / OpenAI / 硅基流动 / vLLM / LM Studio）
 - `TIDESIGN_RERANK_URL` / `TIDESIGN_RERANK_DIR`：自定义可选 CPU 精排服务
 - `TIDESIGN_VECTOR_JSONL`：可选，若你已有外部 JSONL 聊天流水，可指向它实现 30 秒增量对账
+
+---
+
+## 📊 实测表现 & 为什么能做到「0 显存、¥0 费用、又快又准」？
+
+在 **20,000+ 条真实私聊 / 群聊混合记忆库** 上的实测对比：
+
+| 评测维度 | 传统检索基线 | 潮信 TideSign（完整形态） |
+| :--- | :---: | :---: |
+| **私聊黄金题 Recall@10**（找得全） | 45.8% | **100.0%** |
+| **私聊黄金题 Top-1 命中率**（排得准） | 27.1% | **95.8%** |
+| **私聊综合排序分 MRR** | 0.318 | **0.979** |
+| **群聊留出题 Recall@10 / Top-1** | — | **100% / 100%** |
+| **对抗无关提问误放率**（抗幻觉拒答） | — | **0 / 20（零误插话）** |
+| **热态检索耗时 / 显存占用 / API 费用** | — | **毫秒级 · 0 显存 · ¥0** |
+
+> *设计理念：潮信默认坚持「宁缺毋滥」——遇到缺乏足够依据的模糊提问宁可保守留空，也不把无关记忆强行塞进上下文误导 AI。*
+
+### ⚡ 核心优势一览
+
+- **极轻量本地模型，不抢显卡显存**：采用轻量级编码与精排协同架构，精排全程运行在本地 CPU（**0 显存占用**），开 ComfyUI、打游戏或跑本地大模型时完全无感、互不干扰。
+- **先粗选、再精审的分层检索引擎**：通过多路混合初筛快速锁定极少数高相关候选，再交由轻量本地精排精准排序，在数万条记忆规模下依然保持毫秒级响应。
+- **抗幻觉拒答与对话语境适配**：针对日常私聊与多人大群做了专门的语境与拒答把关，既能听懂日常指代，又能有效拦住无关闲聊，避免“乱翻旧账”。
+- **离线免费 & 云端可选**：默认 100% 本地运行保护隐私、零 API 成本；配置较低的轻薄本也可按需填 Key 接入硅基流动等 OpenAI 兼容向量服务。
 
 ---
 

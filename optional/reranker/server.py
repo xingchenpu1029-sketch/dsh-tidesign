@@ -1,6 +1,6 @@
 """Local 0-VRAM CPU ONNX Cross-Encoder Reranker microservice for dsh-tidesign.
 
-Serves mmarco-mMiniLMv2-L12-H384 (INT8 ONNX, ~90ms/query on CPU) or any compatible
+Serves mmarco-mMiniLMv2-L12-H384-v1 (ONNX FP32/INT8, ~90ms/query on CPU) or any compatible
 ONNX cross-encoder strictly on CPUExecutionProvider so GPU VRAM remains completely
 free for ComfyUI and other local workloads.
 """
@@ -29,7 +29,7 @@ from typing import Any
 SERVICE_NAME = "tidesign-reranker"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 18766
-DEFAULT_MODEL_NAME = "mmarco-mMiniLMv2-L12-H384-qint8"
+DEFAULT_MODEL_NAME = "mmarco-mMiniLMv2-L12-H384-v1"
 DEFAULT_THREADS = 8
 DEFAULT_MAX_LENGTH = 256
 MIN_MAX_LENGTH = 16
@@ -122,6 +122,20 @@ def resolve_model_paths(base_dir: Path) -> tuple[Path, Path, Path]:
     return model_dir, model_path, tokenizer_path
 
 
+def infer_model_name(model_dir: Path, model_path: Path) -> tuple[str, bool]:
+    fname = model_path.name.lower()
+    dname = model_dir.name.lower()
+    quantized = any(tok in fname for tok in ("int8", "qint8", "quant", "uint8"))
+    explicit = os.environ.get("TIDESIGN_RERANK_MODEL_NAME", "").strip()
+    if explicit:
+        return explicit, quantized
+    if "minilm" in dname or "minilm" in fname:
+        return ("mmarco-mMiniLMv2-L12-H384-int8" if quantized else "mmarco-mMiniLMv2-L12-H384-v1"), quantized
+    if "bge" in dname or "bge" in fname:
+        return ("bge-reranker-v2-m3-int8" if quantized else "bge-reranker-v2-m3"), quantized
+    return (f"{model_dir.name}-{model_path.stem}" if model_dir.name else DEFAULT_MODEL_NAME), quantized
+
+
 def resolve_pad_id(tokenizer: Any, model_dir: Path, raw_padding: Any = None) -> int:
     pad_cfg = raw_padding if raw_padding is not None else getattr(tokenizer, "padding", None)
     if isinstance(pad_cfg, dict) and pad_cfg.get("pad_id") is not None:
@@ -207,6 +221,7 @@ class RerankerEngine:
         self._truncation_cls = getattr(tok_mod, "Truncation", None)
         self.model_name = model_name
         self.model_path = model_path
+        self.quantized = any(tok in model_path.name.lower() for tok in ("int8", "qint8", "quant", "uint8"))
         self.tokenizer_path = tokenizer_path
         self.sub_batch_size = max(1, int(sub_batch_size))
         self._lock = threading.Lock()
@@ -549,6 +564,8 @@ class RerankerHandler(BaseHTTPRequestHandler):
                 "status": "ok",
                 "service": SERVICE_NAME,
                 "model": eng.model_name,
+                "modelFile": eng.model_path.name,
+                "quantized": bool(getattr(eng, "quantized", False)),
                 "provider": eng.provider,
                 "ready": bool(eng.ready),
                 "pid": os.getpid(),
@@ -744,19 +761,19 @@ def main() -> int:
     port = clamp_int(os.environ.get("TIDESIGN_RERANK_PORT"), DEFAULT_PORT, 0, 65535)
     threads = clamp_int(os.environ.get("TIDESIGN_RERANK_THREADS"), DEFAULT_THREADS, 1, 64)
     sub_batch = clamp_int(os.environ.get("TIDESIGN_RERANK_BATCH_SIZE"), DEFAULT_SUB_BATCH_SIZE, 1, 64)
-    model_name = os.environ.get("TIDESIGN_RERANK_MODEL_NAME", DEFAULT_MODEL_NAME)
     token = os.environ.get("TIDESIGN_RERANK_TOKEN") or secrets.token_hex(24)
 
-    # Fail fast before allocating ~544MB ONNX weights if another instance owns the port.
+    # Fail fast before allocating ~388-544MB ONNX weights if another instance owns the port.
     ensure_port_available(host, port)
 
     model_dir, model_path, tokenizer_path = resolve_model_paths(base_dir)
+    model_name, quantized = infer_model_name(model_dir, model_path)
     discovery_path = default_discovery_path()
     pid_path = default_pid_path(base_dir)
     pid = os.getpid()
 
     print(
-        f"[{SERVICE_NAME}] loading model={model_path} threads={threads} provider=CPUExecutionProvider",
+        f"[{SERVICE_NAME}] loading model={model_path} name={model_name} quantized={quantized} threads={threads} provider=CPUExecutionProvider",
         flush=True,
     )
     engine = RerankerEngine(

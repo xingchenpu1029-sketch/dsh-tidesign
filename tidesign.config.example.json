@@ -19,7 +19,7 @@
   "reranker": {
     "url": "",
     "token": "",
-    "model": "mmarco-mMiniLMv2-L12-H384-qint8",
+    "model": "mmarco-mMiniLMv2-L12-H384-v1",
     "runtimeDir": ""
   },
   "sync": {
