@@ -17,11 +17,11 @@
    git clone https://github.com/xingchenpu1029-sketch/dsh-tidesign.git
    cd dsh-tidesign
    ```
-3. 先跑一遍隔离冒烟测试，确认本机 Node 环境与 `node:sqlite` + FTS5 + MCP 全通（不会改动用户任何真实数据）：
+3. 先跑一遍隔离测试套件，确认本机 Node 环境与 `node:sqlite` + FTS5 + 隐私防线 + 安全更新 + MCP 全通（不会改动用户任何真实数据）：
    ```bash
-   node test/smoke.test.mjs
+   npm test
    ```
-   预期输出：`ALL SMOKE TESTS PASSED!`（退出码 0）。
+   预期输出全部 `[PASS]`（退出码 0）。
 
 ---
 
@@ -149,7 +149,15 @@ node "<REPO_DIR>/scripts/doctor.mjs" --json
 
 ---
 
-## 5. 回滚 / 卸载方法
+## 5. 回滚 / 安全升级 / 卸载方法
+
+### 安全升级（保留记忆库零丢失）
+如果用户已安装旧版 `dsh-tidesign` 并希望升级到最新版（或在系统页点了「复制给 AI 帮我升级」）：
+1. **先备份现有插件代码目录**（例如重命名/复制为 `dsh-tidesign.bak-<日期>`），**严禁删除或覆盖 `~/.dsh/memory-galaxy/` 目录中的 `.sqlite` 数据库与 `tidesign.config.json`**；
+2. 从 GitHub Latest Release 下载 `dsh-tidesign-vX.Y.Z.zip` 与 `SHA256SUMS.txt`，**严格校验压缩包 64 位 SHA-256 一致**；
+3. 仅覆盖插件代码文件（`lib/`、`assets/`、`mcp/`、`scripts/`、`package.json` 等），运行 `npm test` 与 `node scripts/doctor.mjs --json` 验证通过后提示用户重启 DSH 或独立服务。
+
+### 卸载方法
 
 如果安装后用户需要还原：
 - Windows: `powershell -ExecutionPolicy Bypass -File "<REPO_DIR>\install.ps1" -Uninstall`
