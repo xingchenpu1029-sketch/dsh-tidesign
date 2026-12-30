@@ -114,6 +114,7 @@ node "<REPO_DIR>/scripts/standalone.mjs" --port 18790
   },
   "owner": {
     "name": "<用户称呼>",
+    "pronounName": "",
     "aliases": ["<用户称呼>", "用户"]
   },
   "extraEntities": [],

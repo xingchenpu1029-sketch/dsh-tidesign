@@ -14,8 +14,9 @@ import { ingestLiveEpisode } from '../lib/live.mjs';
 import { recallNext, getEpisodeContext, logRecallNext } from '../lib/retrieve.mjs';
 import { writeAgentMemory, resolveAgentThread } from '../lib/selfwrite.mjs';
 import { embedOne } from '../lib/embed.mjs';
+import { TIDESIGN_VERSION } from '../lib/utils.mjs';
 
-const SERVER_INFO = { name: 'dsh-tidesign-mcp', version: '0.9.1' };
+const SERVER_INFO = { name: 'dsh-tidesign-mcp', version: TIDESIGN_VERSION };
 const PROTOCOL_VERSION = '2024-11-05';
 
 let _db = null;

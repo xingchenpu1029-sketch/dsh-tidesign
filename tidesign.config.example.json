@@ -8,6 +8,7 @@
   },
   "owner": {
     "name": "用户",
+    "pronounName": "",
     "aliases": ["用户", "主人", "管理员"]
   },
   "extraEntities": [],

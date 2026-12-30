@@ -1,6 +1,6 @@
 # 潮信 TideSign (`dsh-tidesign`)
 
-![Version](https://img.shields.io/badge/version-v0.9.2-6366f1?style=flat-square)
+![Version](https://img.shields.io/badge/version-v0.9.3-6366f1?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A522.5.0-339933?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/runtime%20deps-0%20external-06b6d4?style=flat-square)
@@ -184,7 +184,7 @@ mkdir -p ~/.dsh/memory-galaxy && cp ./tidesign.config.example.json ~/.dsh/memory
 
 在完全未针对题库做任何硬编码或调参的前提下，使用公开冻结数据与同轨向量底座独立复现：
 
-| 公开基准与口径 | 潮信 TideSign 0.9.2 | 同轨对照参考 |
+| 公开基准与口径 | 潮信 TideSign 0.9.3 | 同轨对照参考 |
 | :--- | :--- | :--- |
 | **Decathlon S2 · Shared-BGE 512d（10,000 题纯检索 Top-6 覆盖率，无门控）** | **66.77%**（中文 **69.85%** · 英文 **54.45%** · `D02 语义转述` **93.4%** · **P50 5.10 ms**） | 官方 25 系统主榜 `#1 Memory LanceDB Pro 68.56% (57.9ms)`、`#2 dsh-soul 66.75% (240.6ms)`、`#3 SynapseVault 64.52% (211.7ms)`、`Mem0 Local 59.24%` |
 | **Decathlon S2 · 纯 FTS5 词面（零向量，10,000 题）** | **63.68%**（中文 `64.28%` · 英文 `61.30%` · **P50 4.19 ms**） | 官方基线 `BM25Plus 61.07%`、`Hybrid RRF 61.35%` |
@@ -257,7 +257,7 @@ npm test
 ## 📌 已知特性与后续优化计划
 
 - **🌌 3D 记忆星图持续开发迭代中**：当前星图已可完整体验五种星图形态、时间回溯与实时召回脉冲，但整体仍在持续开发迭代中——后续版本会陆续打磨视觉与交互体验、优化并拓展新的星图形态，同时持续修复细节 Bug。欢迎在 [Issues](https://github.com/xingchenpu1029-sketch/dsh-tidesign/issues) 里提出想法或反馈问题！
-- **⏱️ 本地 Ollama 闲置冷启动保活**：`v0.9.2` 起，当通过原生 Ollama `/api/embed` 端点调用本地 `bge-m3` 时默认附带 `keep_alive: '60m'`（可通过 `TIDESIGN_EMBED_KEEP_ALIVE` 自定义），大幅减少空闲 5 分钟后反复冷加载导致的 1.5–3s 偶发耗时；若使用 `/v1/embeddings` 兼容端点，亦可在系统环境变量设置 `OLLAMA_KEEP_ALIVE=60m` 或 `-1`。
+- **⏱️ 本地 Ollama 闲置冷启动保活**：`v0.9.3` 起，当通过原生 Ollama `/api/embed` 端点调用本地 `bge-m3` 时默认附带 `keep_alive: '60m'`（可通过 `TIDESIGN_EMBED_KEEP_ALIVE` 自定义），大幅减少空闲 5 分钟后反复冷加载导致的 1.5–3s 偶发耗时；若使用 `/v1/embeddings` 兼容端点，亦可在系统环境变量设置 `OLLAMA_KEEP_ALIVE=60m` 或 `-1`。
 
 ---
 

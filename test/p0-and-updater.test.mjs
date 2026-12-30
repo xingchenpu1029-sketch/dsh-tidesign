@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 潮信 TideSign v0.9.2 回归与安全更新隔离测试套件（临时目录运行，零触碰用户真实记忆库）
+ * 潮信 TideSign v0.9.3 回归与安全更新隔离测试套件（临时目录运行，零触碰用户真实记忆库）
  * 覆盖：
  *   1. ACT-R 五档清晰度权重接入 activationScore 排序
  *   2. POST /api/next/write 自动敏感拦截 + 实时 FTS5 索引（写入即可搜）
@@ -33,7 +33,10 @@ const { isSecretCredentialText, isSensitiveText, isL4Text } = await import('../l
 const { recallNext } = await import('../lib/retrieve.mjs');
 const { consolidateDuplicateNotes, optionalLocalLlmDream } = await import('../lib/dreamer.mjs');
 const { autoDistillRecent } = await import('../lib/automaton.mjs');
-const { apply } = await import('../lib/index.js');
+const { apply, TIDESIGN_VERSION } = await import('../lib/index.js');
+const { TIDESIGN_VERSION: UTIL_VERSION } = await import('../lib/utils.mjs');
+const { groundQueryPerspective } = await import('../lib/search.mjs');
+const { getRuntimeConfig } = await import('../lib/runtime-config.mjs');
 const {
   compareSemver,
   parseExpectedSha256,
@@ -141,11 +144,25 @@ function unitVec(arr) {
   assert.equal(secHits.length, 0, 'secret episode must never enter FTS5');
   dbCheck.close();
 
-  // Also test /api/update/status & /api/update/config routes
+  // Also test /api/update/status, /api/next/health & single-source version parity
+  assert.equal(TIDESIGN_VERSION, '0.9.3');
+  assert.equal(UTIL_VERSION, '0.9.3');
+  const hlth = await callRoute('/tidesign/api/next/health', 'GET');
+  assert.equal(hlth.statusCode, 200);
+  assert.equal(hlth.body.version, '0.9.3');
   const updSt = await callRoute('/tidesign/api/update/status', 'GET');
   assert.equal(updSt.statusCode, 200);
-  assert.equal(updSt.body.currentVersion, '0.9.2');
+  assert.equal(updSt.body.currentVersion, '0.9.3');
   assert.ok(updSt.body.aiUpgradePrompt.includes('memory-galaxy'));
+
+  // Test optional ownerPronounName perspective grounding
+  process.env.TIDESIGN_PERSONA_NAME = '小星';
+  process.env.TIDESIGN_OWNER_NAME = '林默';
+  process.env.TIDESIGN_OWNER_PRONOUN = '船长';
+  getRuntimeConfig({ fresh: true });
+  assert.equal(groundQueryPerspective('你记得我喜欢什么吗', 'private:p0'), '小星记得船长喜欢什么吗');
+  delete process.env.TIDESIGN_OWNER_PRONOUN;
+  getRuntimeConfig({ fresh: true });
 
   for (const c of cleanups) { try { c(); } catch {} }
   console.log('[PASS] P0-2 POST /api/next/write sensitive shield + FTS5 + /api/update routes');
@@ -297,19 +314,19 @@ function unitVec(arr) {
 
 // 8. Daily auto-update checker + safe one-click updater (SHA-256 + backup + zero data touch)
 {
-  assert.equal(compareSemver('0.9.3', '0.9.2'), 1);
-  assert.equal(compareSemver('0.9.2', '0.9.2'), 0);
-  assert.equal(compareSemver('0.9.1', '0.9.2'), -1);
+  assert.equal(compareSemver('0.9.4', '0.9.3'), 1);
+  assert.equal(compareSemver('0.9.3', '0.9.3'), 0);
+  assert.equal(compareSemver('0.9.1', '0.9.3'), -1);
 
   const sampleSha = 'a'.repeat(64);
-  assert.equal(parseExpectedSha256(`${sampleSha}  dsh-tidesign-v0.9.3.zip`, 'dsh-tidesign-v0.9.3.zip'), sampleSha);
-  assert.equal(parseExpectedSha256(`SHA-256: \`${sampleSha}\``, 'dsh-tidesign-v0.9.3.zip'), sampleSha);
+  assert.equal(parseExpectedSha256(`${sampleSha}  dsh-tidesign-v0.9.4.zip`, 'dsh-tidesign-v0.9.4.zip'), sampleSha);
+  assert.equal(parseExpectedSha256(`SHA-256: \`${sampleSha}\``, 'dsh-tidesign-v0.9.4.zip'), sampleSha);
 
   const updDb = openV7(path.join(tmpHome, 'updater.sqlite'));
 
   // 8a. Offline silent handling
   const offRes = await checkForUpdate(updDb, {
-    currentVersion: '0.9.2',
+    currentVersion: '0.9.3',
     force: true,
     fetchFn: async () => { throw new Error('ENOTFOUND'); },
   });
@@ -321,13 +338,13 @@ function unitVec(arr) {
   let fetchCalls = 0;
   const mockStageRoot = path.join(tmpHome, 'mock-release-src');
   fs.mkdirSync(path.join(mockStageRoot, 'lib'), { recursive: true });
-  fs.writeFileSync(path.join(mockStageRoot, 'package.json'), JSON.stringify({ name: 'dsh-tidesign', version: '0.9.3' }));
-  fs.writeFileSync(path.join(mockStageRoot, 'lib', 'index.js'), '// updated v0.9.3\n');
-  fs.writeFileSync(path.join(mockStageRoot, 'lib', 'client.js'), '// updated client v0.9.3\n');
+  fs.writeFileSync(path.join(mockStageRoot, 'package.json'), JSON.stringify({ name: 'dsh-tidesign', version: '0.9.4' }));
+  fs.writeFileSync(path.join(mockStageRoot, 'lib', 'index.js'), '// updated v0.9.4\n');
+  fs.writeFileSync(path.join(mockStageRoot, 'lib', 'client.js'), '// updated client v0.9.4\n');
   // Put a decoy sqlite file inside the mock zip to verify the updater NEVER overwrites sqlite files!
   fs.writeFileSync(path.join(mockStageRoot, 'lib', 'poison.sqlite'), 'POISON');
 
-  const fakeZipBuf = Buffer.from('MOCK_ZIP_BINARY_CONTENT_V093');
+  const fakeZipBuf = Buffer.from('MOCK_ZIP_BINARY_CONTENT_V094');
   const validSha = crypto.createHash('sha256').update(fakeZipBuf).digest('hex');
   const badSha = 'f'.repeat(64);
   let serveBadSha = true;
@@ -339,13 +356,13 @@ function unitVec(arr) {
         ok: true,
         status: 200,
         json: async () => ({
-          tag_name: 'v0.9.3',
-          name: 'v0.9.3',
+          tag_name: 'v0.9.4',
+          name: 'v0.9.4',
           body: `Release notes\nSHA-256: ${serveBadSha ? badSha : validSha}`,
-          html_url: 'https://github.com/xingchenpu1029-sketch/dsh-tidesign/releases/tag/v0.9.3',
+          html_url: 'https://github.com/xingchenpu1029-sketch/dsh-tidesign/releases/tag/v0.9.4',
           published_at: '2026-12-31T00:00:00Z',
           assets: [
-            { name: 'dsh-tidesign-v0.9.3.zip', browser_download_url: 'https://github.com/xingchenpu1029-sketch/dsh-tidesign/releases/download/v0.9.3/dsh-tidesign-v0.9.3.zip', size: fakeZipBuf.length },
+            { name: 'dsh-tidesign-v0.9.4.zip', browser_download_url: 'https://github.com/xingchenpu1029-sketch/dsh-tidesign/releases/download/v0.9.4/dsh-tidesign-v0.9.4.zip', size: fakeZipBuf.length },
           ],
         }),
       };
@@ -354,20 +371,20 @@ function unitVec(arr) {
   };
 
   const t0 = Date.parse('2026-12-31T01:00:00Z');
-  const firstCheck = await checkForUpdate(updDb, { currentVersion: '0.9.2', force: true, now: t0, fetchFn: mockFetch });
+  const firstCheck = await checkForUpdate(updDb, { currentVersion: '0.9.3', force: true, now: t0, fetchFn: mockFetch });
   assert.equal(firstCheck.hasUpdate, true);
-  assert.equal(firstCheck.latestVersion, '0.9.3');
+  assert.equal(firstCheck.latestVersion, '0.9.4');
   assert.equal(firstCheck.canOneClick, true);
   const callsAfterFirst = fetchCalls;
 
   // Second non-forced check 1 hour later must hit 24h cache (0 network calls)
-  const cachedCheck = await checkForUpdate(updDb, { currentVersion: '0.9.2', force: false, now: t0 + 3600_000, fetchFn: mockFetch });
+  const cachedCheck = await checkForUpdate(updDb, { currentVersion: '0.9.3', force: false, now: t0 + 3600_000, fetchFn: mockFetch });
   assert.equal(cachedCheck.cached, true);
   assert.equal(fetchCalls, callsAfterFirst, 'must not call GitHub more than once per 24h');
 
   // Toggle autoCheck off
   saveUpdateConfig(updDb, { autoCheck: false });
-  const offCfg = await checkForUpdate(updDb, { currentVersion: '0.9.2', force: false, now: t0 + 48 * 3600_000, fetchFn: mockFetch });
+  const offCfg = await checkForUpdate(updDb, { currentVersion: '0.9.3', force: false, now: t0 + 48 * 3600_000, fetchFn: mockFetch });
   assert.equal(offCfg.skipped, 'auto-check-disabled');
   assert.equal(fetchCalls, callsAfterFirst);
   saveUpdateConfig(updDb, { autoCheck: true });
@@ -377,18 +394,18 @@ function unitVec(arr) {
   const fakeDataFile = path.join(tmpHome, 'memory-galaxy', 'tidesign-next.sqlite');
   fs.mkdirSync(path.join(fakePluginDir, 'lib'), { recursive: true });
   fs.mkdirSync(path.dirname(fakeDataFile), { recursive: true });
-  fs.writeFileSync(path.join(fakePluginDir, 'package.json'), JSON.stringify({ name: 'dsh-tidesign', version: '0.9.2' }));
-  fs.writeFileSync(path.join(fakePluginDir, 'lib', 'index.js'), '// old v0.9.2\n');
+  fs.writeFileSync(path.join(fakePluginDir, 'package.json'), JSON.stringify({ name: 'dsh-tidesign', version: '0.9.3' }));
+  fs.writeFileSync(path.join(fakePluginDir, 'lib', 'index.js'), '// old v0.9.3\n');
   fs.writeFileSync(fakeDataFile, 'REAL_USER_MEMORY_DB_DO_NOT_TOUCH');
 
   // Must reject without confirm:true
-  const noConf = await applySafeUpdate(updDb, { currentVersion: '0.9.2', pluginDir: fakePluginDir, confirm: false, fetchFn: mockFetch });
+  const noConf = await applySafeUpdate(updDb, { currentVersion: '0.9.3', pluginDir: fakePluginDir, confirm: false, fetchFn: mockFetch });
   assert.equal(noConf.ok, false);
   assert.equal(noConf.error, 'confirmation_required');
 
   // Must reject mismatched SHA-256 and leave old plugin untouched!
   const badRes = await applySafeUpdate(updDb, {
-    currentVersion: '0.9.2',
+    currentVersion: '0.9.3',
     pluginDir: fakePluginDir,
     confirm: true,
     fetchFn: mockFetch,
@@ -396,29 +413,29 @@ function unitVec(arr) {
   });
   assert.equal(badRes.ok, false);
   assert.equal(badRes.error, 'sha256_mismatch');
-  assert.equal(fs.readFileSync(path.join(fakePluginDir, 'lib', 'index.js'), 'utf8'), '// old v0.9.2\n');
+  assert.equal(fs.readFileSync(path.join(fakePluginDir, 'lib', 'index.js'), 'utf8'), '// old v0.9.3\n');
 
   // Now serve valid SHA-256 -> must back up old plugin, update code, skip poison.sqlite, leave user DB untouched!
   serveBadSha = false;
-  await checkForUpdate(updDb, { currentVersion: '0.9.2', force: true, now: t0 + 5000, fetchFn: mockFetch });
+  await checkForUpdate(updDb, { currentVersion: '0.9.3', force: true, now: t0 + 5000, fetchFn: mockFetch });
   const okRes = await applySafeUpdate(updDb, {
-    currentVersion: '0.9.2',
+    currentVersion: '0.9.3',
     pluginDir: fakePluginDir,
     confirm: true,
     fetchFn: mockFetch,
     extractFn: (_z, dest) => fs.cpSync(mockStageRoot, dest, { recursive: true }),
   });
   assert.equal(okRes.ok, true, JSON.stringify(okRes));
-  assert.equal(okRes.toVersion, '0.9.3');
+  assert.equal(okRes.toVersion, '0.9.4');
   assert.equal(okRes.dataTouched, false);
   assert.equal(okRes.requiresRestart, true);
   assert.ok(fs.existsSync(path.join(okRes.backupDir, 'lib', 'index.js')), 'backup must exist');
-  assert.equal(fs.readFileSync(path.join(okRes.backupDir, 'lib', 'index.js'), 'utf8'), '// old v0.9.2\n');
-  assert.equal(fs.readFileSync(path.join(fakePluginDir, 'lib', 'index.js'), 'utf8'), '// updated v0.9.3\n');
+  assert.equal(fs.readFileSync(path.join(okRes.backupDir, 'lib', 'index.js'), 'utf8'), '// old v0.9.3\n');
+  assert.equal(fs.readFileSync(path.join(fakePluginDir, 'lib', 'index.js'), 'utf8'), '// updated v0.9.4\n');
   assert.equal(fs.existsSync(path.join(fakePluginDir, 'lib', 'poison.sqlite')), false, 'sqlite files must never be copied');
   assert.equal(fs.readFileSync(fakeDataFile, 'utf8'), 'REAL_USER_MEMORY_DB_DO_NOT_TOUCH', 'user memory DB must never be touched');
 
-  const stFinal = getUpdateStatus(updDb, { currentVersion: '0.9.2' });
+  const stFinal = getUpdateStatus(updDb, { currentVersion: '0.9.3' });
   assert.ok(stFinal.aiUpgradePrompt.includes(validSha));
   updDb.close();
   console.log('[PASS] P1-7 Daily auto-update checker + SHA-256 verified safe one-click updater');

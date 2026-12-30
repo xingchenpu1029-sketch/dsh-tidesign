@@ -1,6 +1,6 @@
 {
   "name": "dsh-tidesign",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "description": "潮信 TideSign — 开源本地认知记忆与 3D 星图插件（DSH 插件 + 独立运行 + 标准 MCP 工具箱）：SQLite FTS5 + 常驻 Float32 向量矩阵 + 尺度不变 RRF 融合 + 可选本地 CPU ONNX 精排 + 离线做梦整理 + 每日安全检更新。",
   "type": "module",
   "main": "./lib/index.js",

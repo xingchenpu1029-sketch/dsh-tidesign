@@ -121,15 +121,15 @@ async function runCoreTests() {
   assert.equal(st.ok, true);
   assert.ok(st.total >= 3);
   const status = uiStatus(db);
-  assert.equal(status.version, '0.9.2');
+  assert.equal(status.version, '0.9.3');
   const arch = uiArch();
-  assert.equal(arch.tree.name, 'dsh-tidesign 0.9.2');
+  assert.equal(arch.tree.name, 'dsh-tidesign 0.9.3');
   const graph = uiGraph(db, { limit: 100 });
   assert.equal(graph.ok, true);
   assert.ok(graph.persona.heart.includes('小潮'));
   assert.ok(!JSON.stringify(graph.rows).includes('情趣'));
   const diag = uiDiagnostic(db);
-  assert.equal(diag.version, '0.9.2');
+  assert.equal(diag.version, '0.9.3');
 
   db.close();
   console.log('[PASS] Core DB, ingest, L4 shield, self-write, recall, context, dream, and UI compat');

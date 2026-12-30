@@ -10,6 +10,7 @@ import { openV7 } from '../lib/store.mjs';
 import { uiStats } from '../lib/compat.mjs';
 import { loadEmbedConf, embedTexts } from '../lib/embed-client.mjs';
 import { probeReranker } from '../lib/rerank-client.mjs';
+import { TIDESIGN_VERSION } from '../lib/utils.mjs';
 
 const JSON_MODE = process.argv.includes('--json');
 
@@ -94,7 +95,7 @@ async function main() {
 
   const report = {
     ok: nodeRes.ok && dbRes.ok,
-    version: '0.9.1',
+    version: TIDESIGN_VERSION,
     platform: process.platform,
     config: {
       home: cfg.home,
@@ -115,7 +116,7 @@ async function main() {
     process.exit(report.ok ? 0 : 1);
   }
 
-  console.log('\n=== 潮信 TideSign v0.9.1 环境体检 ===\n');
+  console.log(`\n=== 潮信 TideSign v${TIDESIGN_VERSION} 环境体检 ===\n`);
   console.log(`[${nodeRes.ok ? 'OK  ' : 'FAIL'}] Node.js       : v${nodeRes.version}（要求 ${nodeRes.requirement}）`);
   console.log(`[${dbRes.ok ? 'OK  ' : 'FAIL'}] SQLite 记忆库 : ${dbRes.ok ? `quick_check=${dbRes.quickCheck} · FTS5=${dbRes.fts5 ? '开启' : '降级'} · 共 ${dbRes.total} 条` : dbRes.error}`);
   console.log(`       路径          : ${cfg.dbPath}`);
