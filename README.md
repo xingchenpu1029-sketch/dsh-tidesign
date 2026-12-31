@@ -1,6 +1,6 @@
 # 潮信 TideSign (`dsh-tidesign`)
 
-![Version](https://img.shields.io/badge/version-v0.9.3-6366f1?style=flat-square)
+![Version](https://img.shields.io/badge/version-v0.9.5-6366f1?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A522.5.0-339933?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/runtime%20deps-0%20external-06b6d4?style=flat-square)
@@ -19,7 +19,7 @@
 - **🔄 插件内安全更新**：默认每 24 小时最多静默检查一次 GitHub Latest Release（3s 超时、断网静默、可随时关闭）；一键更新前自动备份旧插件代码并严格校验 64 位 SHA-256，**绝不触碰 `~/.dsh/memory-galaxy/` 数据库与配置**，并附「复制给 AI 帮我升级」兜底指令。
 - **🚀 零外部依赖开箱即用**：只需 **Node.js ≥ 22.5**（使用内置 `node:sqlite`），不用装数据库、不用买 API Key，下载就能跑；需要更强语义理解时，可渐进式接入本地 Ollama 向量或 0 显存 CPU 精排。
 - **🌌 3D 记忆星图 + 五页工作台**：
-  - **星图** *(持续开发迭代中)*：3D 星系 / 星环 / 长河 / 云团 / 球壳五种形态、时间回溯、实时召回脉冲（星图仍在持续打磨新形态与修复交互/渲染细节 Bug）
+  - **星图**：次世代 WebGL2 丝绸星澜 3D 星图（216 KB，235+ FPS，4-Mip HDR Bloom），支持 **汐澜天穹 / 织梦星环（莫比乌斯）/ 主题星海 / 时光长河** 四大形态与 A/B 双态呼吸/锁定、时间轴火花线回溯、实时召回脉冲、ACT-R 清晰度透视与 **11 项设置本地自动缓存**
   - **检索**：混合检索、高亮命中、证据原文时间轴溯源、注入效果实时预览
   - **注入历史**：按天回看每一轮实际给 AI 注入了哪些记忆、耗时与门控拦截状态
   - **系统**：记忆库、实时同步、离线整理、向量与精排、常驻向量索引、脱敏诊断包、版本与安全更新卡片
@@ -184,7 +184,7 @@ mkdir -p ~/.dsh/memory-galaxy && cp ./tidesign.config.example.json ~/.dsh/memory
 
 在完全未针对题库做任何硬编码或调参的前提下，使用公开冻结数据与同轨向量底座独立复现：
 
-| 公开基准与口径 | 潮信 TideSign 0.9.3 | 同轨对照参考 |
+| 公开基准与口径 | 潮信 TideSign 0.9.5 | 同轨对照参考 |
 | :--- | :--- | :--- |
 | **Decathlon S2 · Shared-BGE 512d（10,000 题纯检索 Top-6 覆盖率，无门控）** | **66.77%**（中文 **69.85%** · 英文 **54.45%** · `D02 语义转述` **93.4%** · **P50 5.10 ms**） | 官方 25 系统主榜 `#1 Memory LanceDB Pro 68.56% (57.9ms)`、`#2 dsh-soul 66.75% (240.6ms)`、`#3 SynapseVault 64.52% (211.7ms)`、`Mem0 Local 59.24%` |
 | **Decathlon S2 · 纯 FTS5 词面（零向量，10,000 题）** | **63.68%**（中文 `64.28%` · 英文 `61.30%` · **P50 4.19 ms**） | 官方基线 `BM25Plus 61.07%`、`Hybrid RRF 61.35%` |
@@ -256,7 +256,7 @@ npm test
 
 ## 📌 已知特性与后续优化计划
 
-- **🌌 3D 记忆星图持续开发迭代中**：当前星图已可完整体验五种星图形态、时间回溯与实时召回脉冲，但整体仍在持续开发迭代中——后续版本会陆续打磨视觉与交互体验、优化并拓展新的星图形态，同时持续修复细节 Bug。欢迎在 [Issues](https://github.com/xingchenpu1029-sketch/dsh-tidesign/issues) 里提出想法或反馈问题！
+- **🌌 3D 记忆星图已升级次世代 WebGL2 丝绸星澜引擎（v0.9.5）**：全新四大形态（汐澜天穹 / 织梦星环 / 主题星海 / 时光长河）、6 套光谱色盘、3 档画质与 11 项设置持久化缓存均已实装；欢迎在 [Issues](https://github.com/xingchenpu1029-sketch/dsh-tidesign/issues) 里提出更多形态创意或反馈体验问题！
 - **⏱️ 本地 Ollama 闲置冷启动保活**：`v0.9.3` 起，当通过原生 Ollama `/api/embed` 端点调用本地 `bge-m3` 时默认附带 `keep_alive: '60m'`（可通过 `TIDESIGN_EMBED_KEEP_ALIVE` 自定义），大幅减少空闲 5 分钟后反复冷加载导致的 1.5–3s 偶发耗时；若使用 `/v1/embeddings` 兼容端点，亦可在系统环境变量设置 `OLLAMA_KEEP_ALIVE=60m` 或 `-1`。
 
 ---
