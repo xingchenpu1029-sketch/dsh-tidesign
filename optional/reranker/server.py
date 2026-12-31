@@ -2,7 +2,7 @@
 
 Serves mmarco-mMiniLMv2-L12-H384-v1 (ONNX FP32/INT8, ~90ms/query on CPU) or any compatible
 ONNX cross-encoder strictly on CPUExecutionProvider so GPU VRAM remains completely
-free for ComfyUI and other local workloads.
+free for other local GPU workloads.
 """
 
 from __future__ import annotations

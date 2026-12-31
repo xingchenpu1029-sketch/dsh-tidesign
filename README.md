@@ -8,8 +8,9 @@
 ![MCP](https://img.shields.io/badge/MCP-5%20Stdio%20Tools-8b5cf6?style=flat-square)
 
 > **本地优先的 AI 认知记忆引擎 + 3D 全息记忆星图 + 标准 MCP 工具箱**  
-> **0 显存占用 · ¥0 外部 LLM API 花销 · 0 外部依赖开箱即用**  
-> 既可以作为 **DeepSeek Harness (DSH)** 桌面插件安装，也可以 **独立运行** 或通过 **标准 MCP** 接入任意 AI 智能体（Claude Desktop / Cursor / Antigravity / DSH / 自建 Agent）。
+> **日常后台记忆引擎 0 显存占用 · ¥0 外部 LLM API 花销 · 0 外部依赖开箱即用**  
+> 既可以作为 **DeepSeek Harness (DSH)** 桌面插件安装，也可以 **独立运行** 或通过 **标准 MCP** 接入任意 AI 智能体（Claude Desktop / Cursor / Antigravity / DSH / 自建 Agent）。  
+> *说明：日常后台的记忆写入、检索、CPU 精排与离线做梦整理均不占用显卡显存；仅在前台打开浏览器查看 3D 星图与界面动效时会正常调用显卡进行 WebGL 渲染（切离页面自动暂停）。*
 
 ---
 
@@ -203,17 +204,17 @@ mkdir -p ~/.dsh/memory-galaxy && cp ./tidesign.config.example.json ~/.dsh/memory
 | **私聊综合排序分 MRR** | 0.318 | **0.979** |
 | **群聊留出题 Recall@10 / Top-1** | — | **100% / 100%** |
 | **对抗无关提问误放率**（抗幻觉拒答） | — | **0 / 20（零误插话）** |
-| **热态检索耗时 / 显存占用 / API 费用** | — | **~150–450 ms · 0 显存 · ¥0** |
+| **热态检索耗时 / 后台显存占用 / API 费用** | — | **~150–450 ms · 0 显存 · ¥0** |
 
 > *设计哲学：潮信默认坚持「宁缺毋滥」——面对缺乏明确线索的模糊提问宁可保守留空，也不把无关旧账强行塞进上下文误导 AI。*
 
-### ⚡ 为什么能做到「0 显存、¥0 费用、还又快又准」？
+### ⚡ 为什么底层日常运行能做到「0 显存、¥0 费用、还又快又准」？
 
 1. **四路融合海选（无业务词表硬编码）+ 尺度不变 RRF + WASM SIMD 内存向量矩阵**
    - 融合 **SQLite FTS5 + `Intl.Segmenter` 中文分词 BM25**、**常驻连续 `Float32Array` 内存向量矩阵（WASM SIMD 点积）**、**数据驱动实体别名 1-hop 联想扩散** 与 **显式/相对时间槽位**；
    - 无精排分支采用 **跨模型尺度不变 RRF + 查询内相对裕度归一化**（O(1) 回填纯词面候选向量），避免不同嵌入模型的余弦偏移压制词面精准命中；同时经 SQLite `PRAGMA data_version` 自动感知外部进程写入，**20,000+ 条向量在 5–10 ms 内完成全库扫描**。
 2. **硬锁 0 显存的 CPU 交叉精排小钢炮（~90 ms / ~70 MB 内存）**
-   - 可选精排服务（`optional/reranker/server.py`）采用多语言轻量 Cross-Encoder（`mmarco-mMiniLMv2-L12-H384-v1`，0.118B）并**硬锁 `CPUExecutionProvider`**，把独显显存 100% 留给 ComfyUI、游戏或本地大模型；
+   - 可选精排服务（`optional/reranker/server.py`）采用多语言轻量 Cross-Encoder（`mmarco-mMiniLMv2-L12-H384-v1`，0.118B）并**硬锁 `CPUExecutionProvider`**，让后台记忆检索、精排与离线整理全程在 CPU 端完成、不占用显卡显存（仅在前台浏览 3D 星图界面时正常调用 GPU 进行 WebGL 渲染，切离页面自动暂停）；
    - 通过 **ONNX Runtime 全图算子融合（`ORT_ENABLE_ALL`）+ Windows 性能大核解绑（EcoQoS-off）+ 关闭线程空转（`allow_spinning=0`，算完秒睡不拖卡）+ 长度分桶动态 Padding（截断核心 128 token）+ 512 条 LRU 内存缓存**，纯 CPU 批改 18 条决赛候选仅需 **~90 ms**。
 3. **双视角人称反幻觉与多信号校准拒答门控（Deictic Resolution + Calibrated Gate）**
    - 专治对话记忆最大痛点——「用户用第一/二人称提问（你/我），而长期小记以第三人称主体记载」的视角错位；
